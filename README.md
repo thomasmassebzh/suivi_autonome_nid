@@ -30,7 +30,7 @@ versions figées des composants). Modules :
 | `nid_capture` | fait, d'après les exemples Espressif (`esp_video` sd_card, `esp_muxer` video_muxer, `esp_capture`) : OV5647 / SC2336 détectées, date/heure incrustée, H.264 matériel + son AAC (ES8311, trames ADTS comme `esp_capture`) en MP4, photo et aperçu JPEG, mode nuit monochrome — **à valider sur la carte** (son, images perdues, recadrages ISP) |
 | `nid_writer` | fait : écriture asynchrone du MP4 (tampon de 4 Mo en PSRAM, tâche dédiée) : la caméra n'attend plus le support ; tests sur PC du tampon circulaire |
 | `nid_storage` | fait : carte microSD (LDO interne, interrupteur GPIO45 sur la Waveshare) **ou clé / disque USB** (`usb_host_msc`, 5 V USB commandé), nommage, écriture sécurisée `.tmp` → nom final, récupération `_INCOMPLET`, journal CSV, diagnostic des partitions — clé USB **à valider sur la carte** |
-| `nid_clock` | fait : horloge interne de l'ESP32-P4 (quartz 32 kHz ou RC détecté), dérive mesurée à chaque mise à l'heure et compensée à chaque réveil, pile VBAT facultative (Waveshare) ; tests sur PC. Pilote DS3231 non écrit (inutile avec la correction de dérive) |
+| `nid_clock` | fait : horloge interne de l'ESP32-P4 (quartz 32 kHz ou RC détecté), dérive mesurée à chaque mise à l'heure et compensée à chaque réveil, pile VBAT facultative (Waveshare), horloge externe DS1307 / DS3231 facultative (heure reprise après une coupure, détection automatique) ; tests sur PC. Alarme DS3231 non gérée |
 
 Correctifs des essais du 14/10 (à revérifier au banc, ligne `BILAN`) : son absent (trames AAC
 désormais avec en-tête ADTS, piste son déclarée comme dans `esp_capture`), images perdues à
@@ -223,6 +223,25 @@ donne la dérive propre de la carte, enregistrée et compensée ensuite à chaqu
 d'alimentation fait perdre l'heure : les fichiers sont alors nommés `SANSHEURE` jusqu'à la
 prochaine mise à l'heure.
 
+### Horloge externe (DS1307 / DS3231)
+
+Facultative : une horloge sur pile au bus I2C (adresse 0x68) garde l'heure pendant une coupure
+d'alimentation. Au démarrage, si l'heure interne est perdue, elle est reprise de l'horloge externe
+(journal : « heure perdue : reprise du DS1307 ») ; chaque mise à l'heure depuis le téléphone est
+aussi écrite dans l'horloge externe, et celle-ci est recalée à chaque réveil si elle s'écarte de
+plus de 2 s. Le modèle est détecté seul (menu *Suivi nid — Horloge temps réel*) ; sans circuit sur
+le bus, rien ne change.
+
+Câblage sur J1 de la P4X : SDA → broche 3 (GPIO7), SCL → broche 5 (GPIO8), GND → broche 6.
+
+- **DS3231** : VCC → 3V3 (broche 1).
+- **DS1307 « Tiny RTC »** : VCC → **5V** (broche 2). Le DS1307 exige 4,5 à 5,5 V : en 3,3 V il
+  reste sur sa pile et ne répond plus. Ses résistances de tirage SDA / SCL vont au 5 V : les
+  **retirer** (le bus a déjà ses tirages en 3,3 V sur la carte), sinon les broches de l'ESP32-P4
+  reçoivent 5 V. Le circuit de charge du module est prévu pour un accu LIR2032 : avec une pile
+  CR2032 non rechargeable, le désactiver (diode de charge à retirer). Vérifier ensuite avec
+  `i2cdetect` (étape 2 de `docs/essais_sur_carte.md`) : 0x68 (horloge) et 0x50 (mémoire du module).
+
 ## Compiler et flasher en ligne de commande
 
 Alternative à l'interface, dans un terminal ESP-IDF (**`ESP-IDF: Open ESP-IDF Terminal`**) :
@@ -300,7 +319,7 @@ GND = broches 6, 9, 14, 20, 25, 30, 34, 39.
 |---|---|---|---|
 | PIR HC-SR501 — sortie | **4** | 18 | VCC du PIR sur 5V, sortie 3,3 V ; résistance de rappel 100 kΩ vers GND ; cavalier en position **L**, temporisation minimale |
 | Bouton de mise en service | **5** | 16 | vers GND (tirage interne) |
-| I2C SDA (DS3231, partagé avec caméra et codec) | **7** | 3 | DS3231 alimenté en 3V3 |
+| I2C SDA (horloge DS1307 / DS3231, partagé avec caméra et codec) | **7** | 3 | DS3231 en 3V3 ; DS1307 en **5V**, sans ses résistances de tirage (voir « Horloge externe ») |
 | I2C SCL | **8** | 5 | |
 | LED IR 940 nm (grille du MOSFET) | **32** | 26 | MOSFET logique, LED + résistance sur la batterie |
 | Filtre IR-cut A / B | 33 / 36 | 29 / 24 | seulement si le module le demande (menuconfig) |

@@ -92,7 +92,7 @@ i2cdetect
 
 Adresses attendues : **0x18** codec ES8311, **0x30** caméra SC2336 (kit) ou **0x36** OV5647,
 **0x5d** ou **0x14** contrôleur tactile GT911 (écran branché), **0x68** horloge DS3231/DS1307
-(quand elle sera câblée). Une caméra absente de la liste = nappe mal insérée ou à l'envers.
+et **0x50** mémoire du module Tiny RTC (quand elle est câblée). Une caméra absente de la liste = nappe mal insérée ou à l'envers.
 
 ## Étape 3 — `storage/sd_card/sdmmc`
 
