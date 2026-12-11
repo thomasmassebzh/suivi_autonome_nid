@@ -12,7 +12,10 @@
  * dérive propre est mesurée à chaque mise à l'heure depuis le téléphone et
  * compensée à chaque réveil (voir nid_clock.c). L'heure n'est perdue qu'en
  * cas de coupure d'alimentation, sauf avec une pile de sauvegarde sur VBAT
- * (cartes Waveshare, CONFIG_ESP_VBAT_INIT_AUTO).
+ * (cartes Waveshare, CONFIG_ESP_VBAT_INIT_AUTO) ou une horloge externe
+ * DS1307 / DS3231 sur pile (bus I2C, 0x68) : l'heure en est alors reprise au
+ * démarrage, et l'horloge externe est tenue à l'heure (mise à l'heure,
+ * recalage à chaque réveil au-delà de 2 s d'écart).
  */
 #pragma once
 
@@ -51,13 +54,14 @@ typedef struct {
 
 /**
  * Initialise l'horloge : source de l'horloge lente, correction de dérive
- * enregistrée (NVS). Le bus I2C est réservé à un futur pilote DS3231.
+ * enregistrée (NVS), horloge externe sur le bus I2C (NULL : interne seule).
+ * Heure interne perdue et horloge externe valide : heure reprise de celle-ci.
  */
 esp_err_t nid_clock_init(i2c_master_bus_handle_t bus);
 
 nid_rtc_model_t nid_clock_model(void);
 
-/** « interne (quartz 32 kHz) » ou « interne (oscillateur RC) ». */
+/** « interne (quartz 32 kHz) », « interne (oscillateur RC) », suivi de « + DS1307 » ou « + DS3231 ». */
 const char *nid_clock_model_str(void);
 
 /**
@@ -90,8 +94,8 @@ void nid_clock_set_timezone(const char *posix_tz);
 size_t nid_clock_format_local(time_t t, const char *fmt, char *buf, size_t len);
 
 /**
- * Sans DS3231 (cas actuel), les trois fonctions suivantes retournent
- * ESP_ERR_NOT_SUPPORTED.
+ * Alarme : pas encore gérée (ESP_ERR_NOT_SUPPORTED). Température : DS3231
+ * seulement.
  *
  * Programme l'alarme 1 du DS3231 (sortie INT/SQW active basse) à l'instant
  * donné. Architecture « coupure matérielle » : l'alarme rallume la carte.

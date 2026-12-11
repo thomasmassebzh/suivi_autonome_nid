@@ -4,13 +4,17 @@ menu "Suivi nid — Horloge temps réel"
         prompt "Horloge temps réel externe"
         default NID_RTC_AUTO
         help
-            DS3231 recommandé (3,3 V, ±2 ppm, alarme, température) : dérive
-            ≤ 1 min sur 14 jours (FP1.6). Le module DS1307 de l'inventaire
-            fonctionne en 5 V : ne pas relier ses résistances de tirage I2C à
-            5 V sur les broches de l'ESP32-P4.
+            Horloge sur pile qui garde l'heure pendant une coupure
+            d'alimentation (l'heure interne de l'ESP32-P4 est alors perdue).
+            Absente du bus : horloge interne seule, sans erreur.
+            DS3231 recommandé (3,3 V, ±2 ppm, température). Le module DS1307
+            « Tiny RTC » de l'inventaire doit être alimenté en 5 V (il passe
+            sur pile en dessous de ≈ 4 V) : retirer ses résistances de tirage
+            I2C vers 5 V, les broches de l'ESP32-P4 ne tolèrent que 3,3 V
+            (voir README, « Horloge externe »).
 
         config NID_RTC_AUTO
-            bool "Détection automatique (DS3231, sinon DS1307)"
+            bool "Détection automatique (DS1307 ou DS3231, ou aucune)"
         config NID_RTC_DS3231
             bool "DS3231"
         config NID_RTC_DS1307
